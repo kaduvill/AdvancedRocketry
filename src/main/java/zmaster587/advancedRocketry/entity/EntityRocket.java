@@ -11,6 +11,7 @@ import net.minecraft.entity.MoverType;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
+import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -944,11 +945,23 @@ public class EntityRocket extends EntityRocketBase implements INetworkEntity, IM
     }
 
     public void openGui(EntityPlayer player) {
-        player.openGui(LibVulpes.instance, GuiHandler.guiId.MODULAR.ordinal(), player.world, this.getEntityId(), -1, 0);
+        if (!world.isRemote) {
+            WorldServer serverWorld = (WorldServer) world;
+            if (!serverWorld.isCallingFromMinecraftThread()) {
+                serverWorld.addScheduledTask(() -> openGui(player));
+                return;
+            }
+            if (isDead || storage == null || player.isDead || player.world != world
+                    || world.getEntityByID(getEntityId()) != this) return;
+        }
+        openRocketGui(player, LibVulpes.instance, GuiHandler.guiId.MODULAR.ordinal());
+    }
 
-        //Only handle the bypass on the server
-        if (!world.isRemote)
-            RocketInventoryHelper.addPlayerToInventoryBypass(player);
+    private void openRocketGui(EntityPlayer player, Object mod, int guiId) {
+        Container previous = player.openContainer;
+        player.openGui(mod, guiId, player.world, this.getEntityId(), -1, 0);
+        if (!world.isRemote && player.openContainer != previous)
+            RocketInventoryHelper.addPlayerToInventoryBypass(player, this);
     }
 
     @Override
@@ -2357,6 +2370,14 @@ public class EntityRocket extends EntityRocketBase implements INetworkEntity, IM
      */
     @Override
     public void deconstructRocket() {
+        if (world.isRemote) return;
+        WorldServer serverWorld = (WorldServer) world;
+        if (!serverWorld.isCallingFromMinecraftThread()) {
+            serverWorld.addScheduledTask(this::deconstructRocket);
+            return;
+        }
+        if (isDead || storage == null) return;
+
         clearPlanetSelectorCache();
         super.deconstructRocket();
 
@@ -2701,6 +2722,20 @@ public class EntityRocket extends EntityRocketBase implements INetworkEntity, IM
     public void useNetworkData(EntityPlayer player, Side side, byte id,
                                NBTTagCompound nbt) {
 
+        // Serialize GUI transitions with disassembly, so a queued action cannot reopen a dead rocket.
+        if (side == Side.SERVER && !world.isRemote && (id == PacketType.DECONSTRUCT.ordinal()
+                || id == PacketType.SENDINTERACT.ordinal() || id == PacketType.OPENGUI.ordinal()
+                || id == PacketType.OPENPLANETSELECTION.ordinal() || id == PacketType.SENDPLANETDATA.ordinal()
+                || id == PacketType.SELECT_STATION_PAD.ordinal() || id > BUTTON_ID_OFFSET)) {
+            WorldServer serverWorld = (WorldServer) world;
+            if (!serverWorld.isCallingFromMinecraftThread()) {
+                serverWorld.addScheduledTask(() -> useNetworkData(player, side, id, nbt));
+                return;
+            }
+            if (isDead || storage == null || player.isDead || player.world != world
+                    || world.getEntityByID(getEntityId()) != this) return;
+        }
+
         if(id==(byte)9987){
             // F*ck you little bug
         }
@@ -2709,7 +2744,8 @@ public class EntityRocket extends EntityRocketBase implements INetworkEntity, IM
             this.readEntityFromNBT(nbt);
             initFromBounds();
         } else if (id == PacketType.DECONSTRUCT.ordinal()) {
-            deconstructRocket();
+            if (side == Side.SERVER && !world.isRemote)
+                deconstructRocket();
         } else if (id == PacketType.SENDINTERACT.ordinal()) {
             interact(player);
         } else if (id == PacketType.OPENGUI.ordinal()) { //Used in key handler
@@ -2743,12 +2779,10 @@ public class EntityRocket extends EntityRocketBase implements INetworkEntity, IM
                     ? storage.getGuidanceComputer().getStackInSlot(0) : ItemStack.EMPTY;
             if (!guidanceChip.isEmpty() && guidanceChip.getItem() instanceof ItemStationChip
                     && ItemStationChip.getUUID(guidanceChip) != 0)
-                player.openGui(AdvancedRocketry.instance,
-                        zmaster587.advancedRocketry.inventory.GuiHandler.guiId.StationLandingPad.ordinal(),
-                        player.world, this.getEntityId(), -1, 0);
+                openRocketGui(player, AdvancedRocketry.instance,
+                        zmaster587.advancedRocketry.inventory.GuiHandler.guiId.StationLandingPad.ordinal());
             else
-                player.openGui(LibVulpes.instance, GuiHandler.guiId.MODULARFULLSCREEN.ordinal(),
-                        player.world, this.getEntityId(), -1, 0);
+                openRocketGui(player, LibVulpes.instance, GuiHandler.guiId.MODULARFULLSCREEN.ordinal());
         } else if (id == PacketType.SENDPLANETDATA.ordinal()) {
             ItemStack stack = storage.getGuidanceComputer().getStackInSlot(0);
             if (!stack.isEmpty() && stack.getItem() == AdvancedRocketryItems.itemPlanetIdChip) {
@@ -2806,8 +2840,11 @@ public class EntityRocket extends EntityRocketBase implements INetworkEntity, IM
             //Welcome to super hack time with packets
             //Due to the fact the client uses the player's current world to open the gui, we have to move the client between worlds for a bit
             PacketHandler.sendToPlayer(new PacketEntity(this, (byte) PacketType.CHANGEWORLD.ordinal()), player);
+            Container previous = player.openContainer;
             storage.getBlockState(tile.getPos()).getBlock().onBlockActivated(storage.world, tile.getPos(), storage.getBlockState(tile.getPos()), player, EnumHand.MAIN_HAND, EnumFacing.DOWN, 0, 0, 0);
             PacketHandler.sendToPlayer(new PacketEntity(this, (byte) PacketType.REVERTWORLD.ordinal()), player);
+            if (!world.isRemote && player.openContainer != previous)
+                RocketInventoryHelper.addPlayerToInventoryBypass(player, this);
         }
     }
 
@@ -3158,10 +3195,12 @@ public class EntityRocket extends EntityRocketBase implements INetworkEntity, IM
     @Override
     public boolean canInteractWithContainer(EntityPlayer entity) {
         boolean ret = !this.isDead && this.getDistance(entity) < 64;
-        if (!ret)
-            RocketInventoryHelper.removePlayerFromInventoryBypass(entity);
-
-        RocketInventoryHelper.updateTime(entity, world.getWorldTime());
+        if (!world.isRemote) {
+            if (!ret)
+                RocketInventoryHelper.removePlayerFromInventoryBypass(entity, this);
+            if (!isDead)
+                RocketInventoryHelper.updateTime(entity, world.getWorldTime());
+        }
 
         return ret;
     }

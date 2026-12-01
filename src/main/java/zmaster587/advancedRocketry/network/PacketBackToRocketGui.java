@@ -51,10 +51,12 @@ public class PacketBackToRocketGui extends BasePacket {
 
     @Override
     public void executeServer(EntityPlayerMP player) {
-        RocketGuiNavigation.openRocketGuiFromReturnContext(
-                player,
-                sourceTileDimensionId,
-                new BlockPos(sourceTileX, sourceTileY, sourceTileZ)
-        );
+        player.getServerWorld().addScheduledTask(() -> {
+            RocketGuiNavigation.openRocketGuiFromReturnContext(
+                    player,
+                    sourceTileDimensionId,
+                    new BlockPos(sourceTileX, sourceTileY, sourceTileZ)
+            );
+        });
     }
 }
