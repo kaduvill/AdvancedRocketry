@@ -206,7 +206,7 @@ item.satellite.weather=天气卫星
 
 item.jetPack.name=飞行背包
 item.pressureTank.0.name=低压储罐
-item.pressureTank.1.name=气压储罐
+item.pressureTank.1.name=压力储罐
 item.pressureTank.2.name=高压储罐
 item.pressureTank.3.name=超高压储罐
 item.elevatorChip.name=太空电梯芯片
@@ -295,6 +295,7 @@ advancement.suitedUp.desc=穿好全套太空服
 
 # Controls - options
 key.controls.advancedrocketry=高级火箭（Advanced Rocketry）
+key.launchRocket=发射/中止火箭
 key.openRocketUI=打开火箭界面
 key.toggleRocketFinder=开关火箭定位器
 key.toggleJetpack=开关飞行背包
@@ -326,7 +327,17 @@ commands.advancedrocketry.goto.dimension.usage=goto dimension <维度ID> (别名
 commands.advancedrocketry.goto.station.usage=goto station <空间站ID> (别名：s) - 将玩家传送到指定空间站
 
 commands.advancedrocketry.planet.usage=/advancedrocketry planet help - 列出子命令。
-commands.advancedrocketry.planet.reset.usage=planet reset [维度ID]
+commands.advancedrocketry.planet.reset.usage=planet reset [维度ID] [atmosphereOverride|ao]
+commands.advancedrocketry.planet.reset.help.defaults=/ar planet reset [维度ID]
+commands.advancedrocketry.planet.reset.help.defaults.description=立即将星球属性重置为内置的默认值。
+commands.advancedrocketry.planet.reset.help.atmosphereOverride=/ar planet reset [维度ID] atmosphereOverride
+commands.advancedrocketry.planet.reset.help.atmosphereOverride.description=清除已保存的气压覆盖值。当前气压保持不变。别名：ao。
+commands.advancedrocketry.planet.reset.help.restart=启用XML重载时，XML气压将在下次重启后生效。
+commands.advancedrocketry.planet.reset.help.stop=清除前，请先停止该星球上的所有大气改造器。
+commands.advancedrocketry.planet.reset.help.stopped=在下次XML重载前，请让它们保持停止状态。
+commands.advancedrocketry.planet.reset.help.dimension=省略维度ID时，以你当前所在星球为目标。
+commands.advancedrocketry.planet.reset.atmosphereOverride.success=已清除%s的气压覆盖值（DIM%s）。当前气压保持不变。启用XML重载时，XML气压将在下次重启后生效。
+commands.advancedrocketry.planet.reset.atmosphereOverride.warning=警告：在下次XML重载前，请让该星球上的所有大气改造器保持停止状态。否则气压循环再次完成后，覆盖值会被重新启用。
 commands.advancedrocketry.planet.list.usage=planet list
 commands.advancedrocketry.planet.list.dimensions=维度：
 commands.advancedrocketry.planet.list.entry=维度%d：%s
@@ -410,7 +421,7 @@ msg.observetory.print.already=你已为此小行星写入了一个芯片！
 tile.rocketPrinter.name=火箭3D打印机
 item.rocketBlueprint.name=火箭蓝图单元
 msg.rocketprinter.ready=就绪
-msg.rocketprinter.no_assembler=未连接唯一的火箭组装机
+msg.rocketprinter.no_assembler=未连接火箭组装机
 msg.rocketprinter.no_rocket=发射台上没有组装好的火箭
 msg.rocketprinter.saved=蓝图已保存
 msg.rocketprinter.no_blueprint=放入蓝图
@@ -543,12 +554,14 @@ msg.abdp.distanceresearch=距离研究
 msg.abdp.massresearch=质量研究
 msg.terraformer.atminc=增加大气压
 msg.terraformer.atmdec=减少大气压
+msg.terraformer.set=设置
 msg.terraformer.running=运行中
 msg.terraformer.missingbiome=缺失生物群系变换器链接
 msg.terraformer.outofgas=已中止：气体耗尽
 msg.terraformer.notrunning=未运行
 msg.terraformer.status=状态
 msg.terraformer.pressure=气压
+msg.terraformer.targetpressure.tooltip=目标气压（0.00 - 16.00）
 msg.terraformingterminal.terraforming=正在改造星球……
 msg.terraformingterminal.powergen=能量产出：
 msg.terraformingterminal.blockspertick=每刻处理方块：
@@ -557,6 +570,22 @@ msg.terraformingterminal.needredstone.line2=启动改造流程
 msg.terraformingterminal.insertchip.line1=在此处放入生物群系
 msg.terraformingterminal.insertchip.line2=变换器遥控终端来让
 msg.terraformingterminal.insertchip.line3=卫星改造整颗星球
+msg.terraformingterminal.tab.operation=操作
+msg.terraformingterminal.tab.climate=气候
+msg.terraformingterminal.current=当前
+msg.terraformingterminal.targets=目标生物群系（%s）
+msg.terraformingterminal.loading=加载中……
+msg.terraformingterminal.empty=无目标生物群系
+msg.terraformingterminal.lowpressure=气压 <= %s
+msg.terraformingterminal.atleast=%s K 或更高
+msg.terraformingterminal.below=低于 %s K
+msg.terraformingterminal.climate.empty=不可用
+msg.terraformingterminal.climate.moon=类月球
+msg.terraformingterminal.climate.toohot=灼热
+msg.terraformingterminal.climate.hot=炎热
+msg.terraformingterminal.climate.normal=温和
+msg.terraformingterminal.climate.cold=寒冷
+msg.terraformingterminal.climate.frozen=冰冻
 msg.gravitycontroller.radius=半径：
 msg.gravitycontroller.targetgrav=目标重力：
 msg.gravitycontroller.none=无作用力
@@ -727,10 +756,10 @@ msg.sealdetector.other=空气会从这个方块泄漏。
 msg.stationchip.sation=空间站
 msg.entity.rocket.descend.1=按空格键降落！
 msg.entity.rocket.descend.2=自动降落倒计时：
-msg.entity.rocket.ascend.1=按空格键发射！
+msg.entity.rocket.ascend.1=按%s发射！
 msg.entity.rocket.ascend.2=目的地：
 msg.entity.rocket.launch=发射倒计时：
-msg.entity.rocket.launch2=按[空格键]中止
+msg.entity.rocket.launch2=按[%s]中止
 msg.entity.rocket.station=空间站
 msg.entity.rocket.pad=发射台：
 msg.entity.rocket.disass=解体
@@ -898,6 +927,9 @@ jei.advancedrocketry.gasgiants.orbiting=轨道环绕%s
 jei.advancedrocketry.gasgiants.harvestcap=采集上限：每次任务%s mB
 jei.advancedrocketry.gasgiants.harvestcap.infinite=采集上限：无限
 
+jei.advancedrocketry.artifacts.title=行星工件
+jei.advancedrocketry.artifacts.orbiting=轨道环绕%s
+
 jei.advancedrocketry.orbitallaser.orbiting=轨道环绕%s
 jei.advancedrocketry.orbitallaser.all_planets=所有行星
 jei.advancedrocketry.orbitallaser.all_other_planets=所有其他行星
@@ -1060,10 +1092,9 @@ tooltip.advancedrocketry.structuretower.alt.2=§o查看维基了解更多信息�
 
 # Terraformer
 tooltip.advancedrocketry.terraformer=改变整颗星球的地形环境！
-tooltip.advancedrocketry.terraformer.shift.1=§f需与§c生物群系变换器卫星§f搭配使用
-tooltip.advancedrocketry.terraformer.shift.2=§f卫星必须环绕对应星球运行
-tooltip.advancedrocketry.terraformer.alt.1=§f放入§c生物群系变换器遥控终端
-tooltip.advancedrocketry.terraformer.alt.2=§f由卫星提供能源
+tooltip.advancedrocketry.terraformer.shift.1=§f根据气压变更整颗星球的生物群系
+tooltip.advancedrocketry.terraformer.alt.1=§f需与§c生物群系变换器卫星§f以及§c大气改造器§f搭配使用
+tooltip.advancedrocketry.terraformer.alt.2=§f卫星必须环绕对应星球运行
 
 # Rocket Monitoring Station
 tooltip.advancedrocketry.monitoringstation=§c基础设备
@@ -1397,7 +1428,7 @@ tooltip.advancedrocketry.biomechangerremote=§bShift-右击打开界面
 tooltip.advancedrocketry.biomechangerremote.shift.1=§f手持此物品右击来转换20x20的区域
 tooltip.advancedrocketry.biomechangerremote.shift.2=§f“扫描生物群系”会将所在的生物群系储存在卫星的内存中。
 tooltip.advancedrocketry.biomechangerremote.alt.1=§6卫星需要大量能量
-tooltip.advancedrocketry.biomechangerremote.alt.2=§f用于§c环境改造终端§f和§c大气改造器
+tooltip.advancedrocketry.biomechangerremote.alt.2=§f用于§c环境改造终端§f，根据气压改变星球的生物群系
 
 # Ore Scanner
 tooltip.advancedrocketry.orescanner=§b右击打开界面
@@ -1597,7 +1628,7 @@ tooltip.advancedrocketry.spaceelevatorctrl.alt.2=§c使用链接器
 # Atmosphere Terraformer
 tooltip.advancedrocketry.atmosterraformer=改变整颗星球的大气压
 tooltip.advancedrocketry.atmosterraformer.shift.1=§b使用全息投影器！
-tooltip.advancedrocketry.atmosterraformer.alt.1=§f通过连接的§c生物群系变换器遥控终端§f增加和减少大气压。
+tooltip.advancedrocketry.atmosterraformer.alt.1=§f在§c地形改造终端§f中使用§c生物群系变换器遥控终端§f，根据气压改变生物群系
 
 # Area Gravity Controller
 tooltip.advancedrocketry.gravitymachine=操纵重力
