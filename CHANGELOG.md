@@ -1,3 +1,7 @@
+2.2.22
+- a
+
+
 2.2.21
 - Fixed a client OpenGL memory leak when rockets unload
 - Fixed a memory buildup from repeatedly opening rocket GUI
