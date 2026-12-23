@@ -277,6 +277,8 @@ public class ARConfiguration {
     @ConfigProperty
     public boolean skyOverride;
     @ConfigProperty
+    public boolean overworldFogOverride = true;
+    @ConfigProperty
     public boolean overworldsealevelterraforming;
     @ConfigProperty
     public boolean planetSkyOverride;
@@ -483,6 +485,8 @@ public class ARConfiguration {
         arConfig.stationSkyOverride = config.get(CLIENT, "StationSkyOverride", true, "Use AR's custom skybox on space stations").getBoolean();
         arConfig.planetSkyOverride = config.get(CLIENT, "PlanetSkyOverride", true, "Use AR's custom skybox on planets").getBoolean();
         arConfig.skyOverride = config.get(CLIENT, "overworldSkyOverride", true, "Use AR's custom skybox in the overworld.").getBoolean();
+        arConfig.overworldFogOverride = config.get(CLIENT, "overworldFogOverride", true,
+                "Use AR's atmospheric terrain fog distances in the Overworld. Disable to let vanilla or other mods control those distances.").getBoolean();
         // arConfig.overworldsealevelterraforming = config.get(CLIENT, "overworldSealvlTerraforming", true).getBoolean();
         arConfig.advancedVFX = config.get(CLIENT, "advancedVFX", true, "Advanced visual effects").getBoolean();
         arConfig.enableNausea = config.get(CLIENT, "EnableAtmosphericNausea", true, "Allows nausea effects in non-standard atmospheres.").getBoolean();

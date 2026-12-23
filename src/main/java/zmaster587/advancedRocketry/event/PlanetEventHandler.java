@@ -563,6 +563,9 @@ public class PlanetEventHandler {
         if (event.getFogMode() == -1) {
             return;
         }
+        if (!ARConfiguration.getCurrentConfig().overworldFogOverride && event.getEntity().world.provider.getDimension() == 0) {
+            return;
+        }
         DimensionProperties properties = DimensionManager.getInstance().getDimensionProperties(event.getEntity().dimension);
         if (properties != null && event.getState().getBlock() != Blocks.WATER && event.getState().getBlock() != Blocks.LAVA) {//& properties.atmosphereDensity > 125) {
             GlStateManager.setFog(GlStateManager.FogMode.LINEAR);
