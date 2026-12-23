@@ -2,7 +2,7 @@
 - Fixed a client OpenGL memory leak when rockets unload
 - Fixed a memory buildup from repeatedly opening rocket GUI
 - Fixed rocket GUIs remaining open after successful disassembling
-- Added overworldFogOverride. Set to false to disable AR’s Overworld terrain fog override and let vanilla or other mods control fog distances. Defaults=true (preserves existing behavior)
+- Added overworldFogOverride. Set to false to disable AR’s Overworld terrain fog override and let vanilla or other mods control fog. Defaults=true (preserves existing behavior)
 - Updated Chinese (thanks ZY)
 
 2.2.20
