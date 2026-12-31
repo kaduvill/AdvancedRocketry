@@ -1,5 +1,5 @@
 2.2.22
-- a
+- Reduced background network traffic by skipping empty satellite update packets
 
 
 2.2.21
