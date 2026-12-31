@@ -1,5 +1,6 @@
 2.2.22
 - Reduced background network traffic by skipping empty satellite update packets
+- Fixed repeated running-state packets from idle Orbital Laser Drills (affected terraforming mode)
 
 
 2.2.21

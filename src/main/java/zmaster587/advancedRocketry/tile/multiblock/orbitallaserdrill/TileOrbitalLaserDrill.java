@@ -442,6 +442,9 @@ public class TileOrbitalLaserDrill extends TileMultiPowerConsumer implements IGu
             System.out.println("client should not call setRunning");
             return;
         }
+        if (isRunning == value) {
+            return;
+        }
         isRunning = value;
         // this needs to be sent to all to update players on ground of change
         // or you make 2 packages, one for space dim and one for ground dim at laser coords but this is more easy this way...
